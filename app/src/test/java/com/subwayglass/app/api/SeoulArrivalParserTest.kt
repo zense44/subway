@@ -88,7 +88,7 @@ class SeoulArrivalParserTest {
         val invalidKey = """{"errorMessage":{"status":401,"code":"ERROR-401","message":"인증키가 유효하지 않습니다."}}"""
         val r2 = SeoulArrivalParser.parse(invalidKey)
         assertTrue(r2 is SeoulParseResult.Error)
-        assertTrue(r2.message.contains("API 키"))
+        assertTrue((r2 as SeoulParseResult.Error).message.contains("API 키"))
 
         val bodyError = """{"realtimeStationArrival":{"RESULT":{"CODE":"ERROR-500","MESSAGE":"서버 오류"},"row":[]}}"""
         assertTrue(SeoulArrivalParser.parse(bodyError) is SeoulParseResult.Error)
