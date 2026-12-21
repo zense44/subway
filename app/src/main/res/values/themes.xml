@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SubwayGlass" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/subway_ground</item>
+        <item name="android:statusBarColor">@color/subway_ground</item>
+        <item name="android:navigationBarColor">@color/subway_ground</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
