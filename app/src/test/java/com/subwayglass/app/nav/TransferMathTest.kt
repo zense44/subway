@@ -15,7 +15,8 @@ class TransferMathTest {
         assertEquals(360, TransferMath.firstCatchableOffsetSec(4, offsets))
         // 정확히 도보가 끝나는 시각(240초)에 오는 열차도 탈 수 있다.
         assertEquals(240, TransferMath.firstCatchableOffsetSec(4, listOf(60, 180, 240, 420)))
-        assertNull(TransferMath.firstCatchableOffsetSec(10, offsets))
+        // 도보 13분(780초)이면 마지막 열차(12분=720초)도 놓쳐 첫 탑승 가능 열차가 없다.
+        assertNull(TransferMath.firstCatchableOffsetSec(13, offsets))
     }
 
     @Test

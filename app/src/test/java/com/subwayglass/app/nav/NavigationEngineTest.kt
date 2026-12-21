@@ -134,7 +134,8 @@ class NavigationEngineTest {
         assertEquals(NavPhase.CRUISING, engine.phase)
         assertTrue(events.any { it is NavEvent.Boarded && it.legIndex == 0 })
         assertEquals(340, engine.snapshot().countdownSec)
-        assertEquals(340, engine.totalRemainingSec())
+        // 총 남은 시간 = 현재 구간 340초 + 환승 대기(첫 탑승 가능 열차 360초) + 다음 구간 1510초
+        assertEquals(340 + 360 + 1510, engine.totalRemainingSec())
     }
 
     @Test
