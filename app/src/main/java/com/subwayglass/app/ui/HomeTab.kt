@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,31 +69,43 @@ internal fun HomeTab(
                 )
             }
         } else {
-            item { LiveQueryCard(viewModel = viewModel, settings = settings) }
+            item { LiveQueryCard(viewModel = viewModel, settings = settings, onOpenRouteTab = onOpenRouteTab) }
             item { SampleRoutesCard(viewModel = viewModel, onOpenRouteTab = onOpenRouteTab) }
         }
     }
 }
 
 @Composable
-private fun LiveQueryCard(viewModel: SubwayViewModel, settings: AppSettings) {
+private fun LiveQueryCard(
+    viewModel: SubwayViewModel,
+    settings: AppSettings,
+    onOpenRouteTab: () -> Unit,
+) {
     val live by viewModel.liveQuery.collectAsStateWithLifecycle()
+    // 한 역이면 실시간 도착 조회, 두 역('출발 도착')이면 길찾기 탭으로 바로 넘어간다.
+    val submit: () -> Unit = {
+        if (viewModel.submitLiveQuery()) {
+            onOpenRouteTab()
+        }
+    }
     HudSectionCard(
         title = "🕒 실시간 도착 조회",
-        subtitle = "서울 열린데이터광장 실시간 지하철 도착 정보. API 키가 없거나 연결이 안 되면 예상 안내로 전환해요.",
+        subtitle = "역 이름 1개(예: 도봉산)를 넣으면 실시간 도착을 조회해요. '도봉산 가산디지털단지'처럼 쓰면 바로 길찾기로 넘어가요. API 키가 없거나 연결이 안 되면 예상 안내로 전환해요.",
         accent = HudColors.Sky,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HudField(
                 value = live.stationInput,
                 onValueChange = { viewModel.setLiveStationInput(it) },
-                placeholder = "역 이름 (예: 도봉산)",
+                placeholder = "역 이름 1개, 또는 '출발 도착' 입력",
+                imeAction = ImeAction.Search,
+                onImeAction = submit,
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
             HudActionButton(
                 text = if (live.isLoading) "조회 중…" else "조회",
-                onClick = { viewModel.queryLiveArrivals() },
+                onClick = submit,
                 enabled = !live.isLoading,
                 accent = HudColors.Sky,
                 filled = true,

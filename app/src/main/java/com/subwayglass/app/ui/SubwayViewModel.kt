@@ -11,6 +11,8 @@ import com.subwayglass.app.audio.AdaptiveVolumeUiState
 import com.subwayglass.app.data.AppSettings
 import com.subwayglass.app.data.LegSpec
 import com.subwayglass.app.data.LiveArrival
+import com.subwayglass.app.data.QueryIntent
+import com.subwayglass.app.data.QueryIntentParser
 import com.subwayglass.app.data.SeoulSubwayDataset
 import com.subwayglass.app.data.TripPlan
 import com.subwayglass.app.data.TripSnapshot
@@ -67,6 +69,12 @@ data class PracticeUiState(
     val offlineTest: Boolean = false,
 )
 
+/** 길찾기 탭의 자동 길찾기 출발·도착 상태. 길잡이 탭 입력에서 바로 채울 수 있도록 ViewModel 이 들고 있다. */
+data class RouteUiState(
+    val fromStation: String = "도봉산",
+    val toStation: String = "강남",
+)
+
 data class OcrUiState(
     val isScanning: Boolean = false,
     val rawText: String = "",
@@ -94,6 +102,9 @@ class SubwayViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _liveQuery = MutableStateFlow(LiveQueryUiState())
     val liveQuery: StateFlow<LiveQueryUiState> = _liveQuery.asStateFlow()
+
+    private val _routeUi = MutableStateFlow(RouteUiState())
+    val routeUi: StateFlow<RouteUiState> = _routeUi.asStateFlow()
 
     private val _practiceUi = MutableStateFlow(PracticeUiState())
     val practiceUi: StateFlow<PracticeUiState> = _practiceUi.asStateFlow()
@@ -203,6 +214,66 @@ class SubwayViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setLiveStationInput(text: String) {
         _liveQuery.update { it.copy(stationInput = text) }
+    }
+
+    // ---------------------------------------------------------------- route tab state
+
+    fun setRouteFrom(station: String) {
+        _routeUi.update { it.copy(fromStation = station) }
+    }
+
+    fun setRouteTo(station: String) {
+        _routeUi.update { it.copy(toStation = station) }
+    }
+
+    fun swapRouteStations() {
+        _routeUi.update { it.copy(fromStation = it.toStation, toStation = it.fromStation) }
+    }
+
+    fun setRouteStations(from: String, to: String) {
+        _routeUi.value = RouteUiState(fromStation = from, toStation = to)
+    }
+
+    /**
+     * 길잡이 탭 상단 입력창의 조회 버튼 · 키보드 검색 동작 (v2.1.0).
+     * - 한 역([QueryIntent.ArrivalLookup]): 정식 역 이름으로 맞춘 뒤 실시간 도착 조회 → false
+     * - 두 역([QueryIntent.RouteSearch]): 길찾기 탭의 출발·도착을 채우고 true → 화면이 길찾기 탭으로 전환
+     * - 못 찾음([QueryIntent.Unknown]): 친절한 안내만 남김 → false
+     *
+     * @return true면 길찾기 탭으로 넘어가야 한다.
+     */
+    fun submitLiveQuery(): Boolean {
+        val raw = _liveQuery.value.stationInput.trim()
+        if (raw.isEmpty()) {
+            _liveQuery.update { it.copy(message = "역 이름을 입력해 주세요.", isError = true) }
+            return false
+        }
+        return when (val intent = QueryIntentParser.parse(raw)) {
+            is QueryIntent.RouteSearch -> {
+                setRouteStations(intent.fromStation, intent.toStation)
+                postNotice("${intent.fromStation} → ${intent.toStation} 길찾기로 바로 넘어왔어요.")
+                true
+            }
+            is QueryIntent.ArrivalLookup -> {
+                if (_liveQuery.value.stationInput != intent.station) {
+                    _liveQuery.update { it.copy(stationInput = intent.station) }
+                }
+                queryLiveArrivals()
+                false
+            }
+            is QueryIntent.Unknown -> {
+                _liveQuery.update {
+                    it.copy(
+                        isLoading = false,
+                        arrivals = emptyList(),
+                        isEstimateFallback = false,
+                        isError = false,
+                        message = "‘$raw’ 역을 찾지 못했어요. 역 이름 하나(예: 도봉산) 또는 두 역(예: 도봉산 가산디지털단지)을 입력해 주세요.",
+                    )
+                }
+                false
+            }
+        }
     }
 
     fun queryLiveArrivals() {

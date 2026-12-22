@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.subwayglass.app.data.LegSpec
 import com.subwayglass.app.data.RouteOption
 import com.subwayglass.app.data.RoutePreference
@@ -64,9 +65,10 @@ private val QUICK_EXAMPLES: List<Pair<String, String>> = listOf(
 internal fun RouteTab(viewModel: SubwayViewModel, onStarted: () -> Unit) {
     var mode by remember { mutableStateOf(RouteMode.AUTO) }
 
-    // 자동 길찾기 상태
-    var fromStation by remember { mutableStateOf("도봉산") }
-    var toStation by remember { mutableStateOf("강남") }
+    // 자동 길찾기 상태 — ViewModel 에 두어 길잡이 탭의 '출발 도착' 입력에서도 바로 채울 수 있다.
+    val routeUi by viewModel.routeUi.collectAsStateWithLifecycle()
+    val fromStation = routeUi.fromStation
+    val toStation = routeUi.toStation
     val plan = remember(fromStation, toStation) {
         if (fromStation == toStation) null else SubwayRouter.plan(fromStation, toStation)
     }
@@ -136,11 +138,7 @@ internal fun RouteTab(viewModel: SubwayViewModel, onStarted: () -> Unit) {
                             Spacer(Modifier.width(5.dp))
                             HudActionButton(
                                 text = "⇄",
-                                onClick = {
-                                    val tmp = fromStation
-                                    fromStation = toStation
-                                    toStation = tmp
-                                },
+                                onClick = { viewModel.swapRouteStations() },
                                 accent = HudColors.Sky,
                                 fontSizeSp = 14.sp,
                             )
@@ -171,10 +169,7 @@ internal fun RouteTab(viewModel: SubwayViewModel, onStarted: () -> Unit) {
                                     label = "$from→$to",
                                     selected = fromStation == from && toStation == to,
                                     accent = HudColors.Green,
-                                    onClick = {
-                                        fromStation = from
-                                        toStation = to
-                                    },
+                                    onClick = { viewModel.setRouteStations(from, to) },
                                     fontSizeSp = 10.5.sp,
                                 )
                             }
@@ -285,8 +280,8 @@ internal fun RouteTab(viewModel: SubwayViewModel, onStarted: () -> Unit) {
                 },
                 onPick = { picked ->
                     when (target) {
-                        PickerTarget.FROM -> fromStation = picked
-                        PickerTarget.TO -> toStation = picked
+                        PickerTarget.FROM -> viewModel.setRouteFrom(picked)
+                        PickerTarget.TO -> viewModel.setRouteTo(picked)
                         PickerTarget.DIRECT_FROM -> directFrom = picked
                         PickerTarget.DIRECT_TO -> directTo = picked
                     }

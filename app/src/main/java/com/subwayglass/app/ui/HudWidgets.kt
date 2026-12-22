@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -24,8 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,8 +87,15 @@ internal fun HudField(
     numeric: Boolean = false,
     enabled: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    imeAction: ImeAction = ImeAction.Default,
+    onImeAction: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(10.dp)
+    val focusManager = LocalFocusManager.current
+    val submit: () -> Unit = {
+        focusManager.clearFocus()
+        onImeAction?.invoke()
+    }
     Box(
         modifier = modifier
             .clip(shape)
@@ -99,11 +109,16 @@ internal fun HudField(
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
-            keyboardOptions = if (numeric) {
-                KeyboardOptions(keyboardType = KeyboardType.Number)
-            } else {
-                KeyboardOptions.Default
-            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text,
+                imeAction = imeAction,
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { submit() },
+                onGo = { submit() },
+                onSearch = { submit() },
+                onSend = { submit() },
+            ),
             visualTransformation = visualTransformation,
             textStyle = TextStyle(
                 color = if (enabled) HudColors.Text else HudColors.TextMuted,
