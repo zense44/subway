@@ -4,7 +4,7 @@
 
 - **앱 이름**: 지하철 글래스
 - **applicationId**: `com.subwayglass.app`
-- **버전**: `2.1.0` (versionCode 3)
+- **버전**: `2.2.0` (versionCode 4)
 - **저장소**: `zense44/subway`
 - **핵심 방식**: 안경에 화면이 없으므로 **폰 화면 HUD(큰 카운트다운·테두리 점멸) + 안경 오픈이어 스피커 음성 안내 + 진동 + 안경/폰 카메라 표지판 OCR**로 안내합니다.
 
@@ -32,6 +32,7 @@
 | 14 | **역 검색 (이름 · 한글 초성)** | 출발역·도착역 선택 시트(`SearchableStationPicker`)에서 `창동`, `도봉`, `검단`, `인천공항`, `동탄` 같은 이름 일부나 `ㅊㄷ`→창동, `ㅅㅇ`→서울역, `ㄱㄴ`→강남 같은 초성으로 검색. 결과 한 줄마다 그 역을 지나는 **모든 노선 배지(공식 색상)** 표시(예: 서울역 → 1·4·경의중앙·공항·GTX-A, 김포공항 → 5·9·공항·서해·김포골드). |
 | 15 | **자동 다중 환승 길찾기** | `SubwayRouter` 가 (역, 노선) 상태 위 Dijkstra 로 환승 0·1·2·3회 이상 자유롭게 계산. **최소 시간**과 **최소 환승** 경로를 각각 제시(다르면 둘 다). 1호선 광명·서동탄 셔틀·구로 경인↔경부는 같은 1호선이라도 열차 변경으로 구간을 분리하고, 하루 몇 회만 다니는 구간(경춘선 광운대, 수인분당선 청량리)은 대기 페널티와 주의 문구를 붙여요. |
 | 16 | **띄어쓰기 바로 길찾기 (v2.1.0)** | 길잡이 탭 상단 `실시간 도착 조회` 입력창에 역을 하나 쓰면(`도봉산`, `서울역`, `서울`, `이수`, `ㅊㄷ`) 실시간 도착을 조회하고, 두 역을 쓰면(`도봉산 가산디지털단지`, `도봉산→강남`, `창동->잠실`, `창동에서 잠실까지`, `서울역 인천공항1터미널`, `ㅊㄷ ㄱㄴ`) `QueryIntentParser` 가 출발·도착으로 나눠 길찾기 탭으로 바로 넘어가 경로를 계산해요. 조회 버튼과 키보드 검색(⌕) 둘 다 동작하고, 못 찾는 역은 안내 문구만 남겨요. |
+| 17 | **수동 역 이동 버튼 (v2.2.0)** | 진행 중 HUD(실전·연습 모두)의 큰 카운트다운 바로 아래에 **`◀ 이전 역`** / **`다음 역 ▶`** 버튼을 두어, 화면에 표시된 역이 실제 열차와 어긋났을 때 한 손 엄지로 바로 맞춥니다. 다음 역으로 건너뛰면 구간 경과 시간을 0으로 되돌리고 남은 정거장·ETA·단계(`ONE_STOP_BEFORE` / `TRANSFER` / `ARRIVED`)를 다시 계산하며, 이전 역으로 되돌리면 `ONE_STOP_BEFORE`·`ARRIVED`·`TRANSFER`에서 탑승 안내로 복귀합니다(도착 진동·음성은 다시 울리지 않음). 구간 시작역에서는 `◀ 이전 역`, 하차역·환승 대기·도착·완료에서는 `다음 역 ▶`이 비활성화되고, 바꾼 위치는 진행 스냅샷에 바로 저장돼요. |
 
 ---
 
@@ -65,7 +66,7 @@ subway-glass-android/
 
 ### 패키지 역할
 
-- **`nav/`** — Android 의존이 전혀 없는 핵심 두뇌. `NavigationEngine`이 `WAITING_TRAIN → CRUISING ↔ ONE_STOP_BEFORE → ARRIVED / TRANSFER → COMPLETED` 상태 머신을 돌리고, `TransferMath`·`CountdownFormatter`·`StatusReadout`·`FontScale`이 순수 함수로 분리돼 있습니다.
+- **`nav/`** — Android 의존이 전혀 없는 핵심 두뇌. `NavigationEngine`이 `WAITING_TRAIN → CRUISING ↔ ONE_STOP_BEFORE → ARRIVED / TRANSFER → COMPLETED` 상태 머신을 돌리고(수동 `skipToNextStation()` / `stepToPreviousStation()` 포함), `TransferMath`·`CountdownFormatter`·`StatusReadout`·`FontScale`이 순수 함수로 분리돼 있습니다.
 - **`data/`** — `SeoulSubwayDataset`(assets JSON 로딩·역 조회·환승 도보·양방향 구간 빌더·샘플 경로 5개), `SubwayGraphParser`(MiniJson 기반 그래프 파싱), `SubwayRouter`(Dijkstra 최소 시간·최소 환승), `StationSearch`(이름·초성 검색), `QueryIntentParser`(v2.1.0 한 줄 입력 → 도착 조회/길찾기/미확인), `TripSnapshotCodec`(org.json 없이 자체 `MiniJson` 으로 직렬화해 JVM 테스트 가능), `SettingsRepository`.
 - **`api/`** — `SeoulSubwayClient`(`HttpURLConnection`), `SeoulArrivalParser`(정상/데이터 없음/키 오류/서버 오류 구분).
 - **`ocr/`** — `SignOcrManager`(ML Kit 한국어 번들 인식기), `SignSummaryExtractor`(출구·노선·환승·방면 정규식 요약).
@@ -166,6 +167,7 @@ jobs:
 - `nav/CountdownFormatterTest` — `mm:ss`, `mm:ss` 패딩, 한국어 어림/정밀 표기
 - `nav/TransferMathTest` — `도착 + 도보 ≤ 다음 열차` 첫 탑승 가능 열차, 경계값, 여유/놓친 열차 수
 - `nav/NavigationEngineTest` — 대기→탑승→1정거장 전→환승→다음 구간→도착→완료 전체 상태 머신, 실시간 대기 보정, LIVE→`예상 (연결 끊김)` 전환 후에도 진행 지속, 스냅샷 복원, 즉시 환승 탑승, 1정거장 구간
+- `nav/ManualStationJumpTest` — v2.2.0 수동 역 이동: `다음 역 ▶` 1정거장 건너뛰기(현재 역·남은 정거장·ETA·`ONE_STOP_BEFORE` 진입), 구간 하차역 도착 시 `TRANSFER`/`ARRIVED` 전환, `◀ 이전 역`으로 인덱스 감소·남은 시간 증가·`ONE_STOP_BEFORE`/`ARRIVED`에서 복귀(중복 도착 알림 없음), 구간 시작역·대기·환승·도착·완료 경계 no-op
 - `nav/StatusReadoutTest` — `"창동역까지 2정거장, 약 4분 남았어요. 내리는 문은 오른쪽입니다."` 포함 요약 문장
 - `nav/FontScaleTest` — 보통/크게/아주 크게 배율
 - `tts/AnnouncementsTest` — 하차 임박·도착·환승 안내 문구와 조사

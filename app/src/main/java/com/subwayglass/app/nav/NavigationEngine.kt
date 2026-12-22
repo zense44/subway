@@ -130,6 +130,73 @@ class NavigationEngine(
         return listOf(NavEvent.Completed)
     }
 
+    // ---------------------------------------------------------------- manual station jump (v2.2.0)
+
+    /**
+     * 수동으로 한 정거장 앞으로 건너뛴다 (HUD `다음 역 ▶`, v2.2.0).
+     *
+     * - 탑승 대기 중이면 바로 탑승해 첫 번째 다음 역으로 이동한다.
+     * - 탑승 중에는 `stopIndex + 1` 로 이동하고 구간 경과 시간을 0으로 되돌린다.
+     *   남은 정거장이 1이면 `ONE_STOP_BEFORE`, 하차역에 닿으면 `ARRIVED`/`TRANSFER`.
+     * - 이미 환승 대기(`TRANSFER`)·도착(`ARRIVED`)·완료(`COMPLETED`)면 아무 일도 하지 않는다.
+     *
+     * 이동으로 새로 진입한 단계의 이벤트(`Boarded`/`OneStopBefore`/`Arrived`)만 돌려준다.
+     */
+    fun skipToNextStation(): List<NavEvent> {
+        val leg = currentLeg()
+        val prevPhase = phase
+        val prevLegIndex = legIndex
+        return when (phase) {
+            NavPhase.WAITING_TRAIN -> {
+                if (leg.stops.lastIndex < 1) return emptyList()
+                waitRemainingSec = 0
+                stopIndex = 1
+                segmentElapsedSec = 0
+                if (stopIndex >= leg.stops.lastIndex) {
+                    arriveAtLegEnd()
+                } else {
+                    enterRidingPhase(legIndex)
+                }
+                transitionEvents(prevPhase = prevPhase, prevLegIndex = prevLegIndex)
+            }
+
+            NavPhase.CRUISING, NavPhase.ONE_STOP_BEFORE -> {
+                if (stopIndex >= leg.stops.lastIndex) return emptyList()
+                stopIndex += 1
+                segmentElapsedSec = 0
+                if (stopIndex >= leg.stops.lastIndex) {
+                    arriveAtLegEnd()
+                } else {
+                    enterRidingPhase(legIndex)
+                }
+                transitionEvents(prevPhase = prevPhase, prevLegIndex = prevLegIndex)
+            }
+
+            NavPhase.TRANSFER, NavPhase.ARRIVED, NavPhase.COMPLETED -> emptyList()
+        }
+    }
+
+    /**
+     * 수동으로 한 정거장 뒤로 되돌린다 (HUD `◀ 이전 역`, v2.2.0).
+     *
+     * - 현재 구간의 시작역(인덱스 0)이거나 대기·완료 상태면 아무 일도 하지 않는다.
+     * - `ONE_STOP_BEFORE` → `CRUISING`, `ARRIVED`/`TRANSFER` → `ONE_STOP_BEFORE` 로
+     *   구간 경과 시간을 0으로 되돌리고 다시 탑승 안내 단계로 복귀한다.
+     * - 도착 알림(진동·음성)이 두 번 울리지 않도록 이벤트는 내보내지 않는다.
+     */
+    fun stepToPreviousStation(): List<NavEvent> {
+        if (phase == NavPhase.COMPLETED || phase == NavPhase.WAITING_TRAIN) return emptyList()
+        val leg = currentLeg()
+        if (leg.stops.lastIndex < 1) return emptyList()
+        if (stopIndex <= 0) return emptyList()
+        stopIndex = (stopIndex - 1).coerceIn(0, leg.stops.lastIndex - 1)
+        segmentElapsedSec = 0
+        transferElapsedSec = 0
+        waitRemainingSec = 0
+        enterRidingPhase(legIndex)
+        return emptyList()
+    }
+
     // ---------------------------------------------------------------- ticking
 
     /** deltaSeconds 만큼 여정을 진행하고, 이번 tick 에서 일어난 전환 이벤트를 돌려준다. */

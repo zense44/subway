@@ -56,6 +56,8 @@ internal fun PracticeTab(
                     onResync = { viewModel.resyncNow() },
                     onBoardNextLeg = { viewModel.boardNextLegNow() },
                     onConfirmArrival = { viewModel.confirmArrival() },
+                    onPreviousStation = { viewModel.stepToPreviousStation() },
+                    onNextStation = { viewModel.skipToNextStation() },
                     onStop = { viewModel.stopSession() },
                     practiceControls = { PracticeControls(viewModel = viewModel) },
                 )

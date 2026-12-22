@@ -41,4 +41,20 @@ object Announcements {
     fun resynced(): String = "실시간 정보를 다시 연결했습니다."
 
     fun ocrResult(summary: String): String = "표지판을 읽었어요. $summary"
+
+    /** 수동 역 이동(v2.2.0) — `다음 역 ▶` 버튼을 눌렀을 때. */
+    fun jumpedTo(current: String, nextStop: String?): String =
+        if (nextStop.isNullOrBlank()) {
+            "지금 ${stationWithYeok(current)}입니다."
+        } else {
+            "지금 ${stationWithYeok(current)}입니다. 다음 역은 ${stationWithYeok(nextStop)}입니다."
+        }
+
+    /** 수동 역 이동(v2.2.0) — `◀ 이전 역` 버튼을 눌렀을 때. */
+    fun steppedBackTo(current: String, nextStop: String?): String =
+        if (nextStop.isNullOrBlank()) {
+            "${stationWithYeok(current)}으로 되돌렸습니다."
+        } else {
+            "${stationWithYeok(current)}으로 되돌렸습니다. 다음 역은 ${stationWithYeok(nextStop)}입니다."
+        }
 }

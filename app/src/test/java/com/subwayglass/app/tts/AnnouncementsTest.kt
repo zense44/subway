@@ -28,4 +28,17 @@ class AnnouncementsTest {
         assertTrue(Announcements.completed().contains("여정이 끝났습니다"))
         assertTrue(Announcements.offlineSwitched().contains("예상"))
     }
+
+    @Test
+    fun manualStationJumpAnnouncements() {
+        assertEquals(
+            "지금 도봉역입니다. 다음 역은 방학역입니다.",
+            Announcements.jumpedTo("도봉", "방학"),
+        )
+        assertEquals("지금 창동역입니다.", Announcements.jumpedTo("창동", null))
+        assertEquals(
+            "도봉역으로 되돌렸습니다. 다음 역은 방학역입니다.",
+            Announcements.steppedBackTo("도봉역", "방학"),
+        )
+    }
 }

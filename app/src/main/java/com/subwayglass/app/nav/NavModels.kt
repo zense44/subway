@@ -83,4 +83,22 @@ data class NavSnapshot(
 ) {
     val isAlerting: Boolean get() = phase == NavPhase.ONE_STOP_BEFORE || phase == NavPhase.ARRIVED
     val isRiding: Boolean get() = phase == NavPhase.CRUISING || phase == NavPhase.ONE_STOP_BEFORE
+
+    /** HUD `◀ 이전 역` 버튼 활성 여부 (v2.2.0). 구간 시작역·대기·완료에서는 비활성. */
+    val canStepPrevious: Boolean
+        get() = when (phase) {
+            NavPhase.CRUISING, NavPhase.ONE_STOP_BEFORE, NavPhase.ARRIVED, NavPhase.TRANSFER -> stopIndex > 0
+            NavPhase.WAITING_TRAIN, NavPhase.COMPLETED -> false
+        }
+
+    /** HUD `다음 역 ▶` 버튼 활성 여부 (v2.2.0). 하차역·환승 대기·도착·완료에서는 비활성. */
+    val canSkipNext: Boolean
+        get() {
+            val leg = trip.legs.getOrNull(legIndex.coerceIn(0, trip.legs.lastIndex)) ?: return false
+            return when (phase) {
+                NavPhase.WAITING_TRAIN -> leg.stops.lastIndex >= 1
+                NavPhase.CRUISING, NavPhase.ONE_STOP_BEFORE -> stopIndex < leg.stops.lastIndex
+                NavPhase.TRANSFER, NavPhase.ARRIVED, NavPhase.COMPLETED -> false
+            }
+        }
 }

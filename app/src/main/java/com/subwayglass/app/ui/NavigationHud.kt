@@ -62,6 +62,8 @@ internal fun NavigationHud(
     onResync: () -> Unit,
     onBoardNextLeg: () -> Unit,
     onConfirmArrival: () -> Unit,
+    onPreviousStation: () -> Unit,
+    onNextStation: () -> Unit,
     onStop: () -> Unit,
     practiceControls: (@Composable () -> Unit)? = null,
 ) {
@@ -99,6 +101,14 @@ internal fun NavigationHud(
     ) {
         ModeRow(session = session, sz = sz, onResync = onResync)
         CountdownCard(session = session, sz = sz)
+        if (snapshot.phase != NavPhase.COMPLETED) {
+            StationJumpRow(
+                snapshot = snapshot,
+                sz = sz,
+                onPreviousStation = onPreviousStation,
+                onNextStation = onNextStation,
+            )
+        }
         when (snapshot.phase) {
             NavPhase.ONE_STOP_BEFORE -> OneStopBanner(snapshot = snapshot, pulseAlpha = pulseAlpha, sz = sz)
             NavPhase.ARRIVED -> ArrivedCard(
@@ -264,6 +274,54 @@ private fun CountdownCard(session: NavSessionUi, sz: (Float) -> TextUnit) {
                 fontSize = sz(10.5f),
             )
         }
+    }
+}
+
+@Composable
+private fun StationJumpRow(
+    snapshot: NavSnapshot,
+    sz: (Float) -> TextUnit,
+    onPreviousStation: () -> Unit,
+    onNextStation: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BigHudButton(
+                text = "◀ 이전 역",
+                accent = HudColors.Sky,
+                filled = false,
+                fontSize = sz(15f),
+                heightDp = 58,
+                enabled = snapshot.canStepPrevious,
+                modifier = Modifier.weight(1f),
+                onClick = onPreviousStation,
+            )
+            BigHudButton(
+                text = "다음 역 ▶",
+                accent = HudColors.Amber,
+                filled = false,
+                fontSize = sz(15f),
+                heightDp = 58,
+                enabled = snapshot.canSkipNext,
+                modifier = Modifier.weight(1f),
+                onClick = onNextStation,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = when {
+                !snapshot.canStepPrevious && !snapshot.canSkipNext -> "현재 위치가 마지막 역이에요"
+                snapshot.phase == NavPhase.TRANSFER -> "역이 실제 열차와 다르면 눌러서 맞춰요 · 다음 구간은 환승 카드에서 탑승"
+                snapshot.phase == NavPhase.ARRIVED -> "역이 실제 열차와 다르면 ◀ 이전 역으로 돌아갈 수 있어요"
+                else -> "표시된 역이 실제 열차와 다르면 눌러서 바로 맞춰요"
+            },
+            color = HudColors.TextMuted,
+            fontSize = sz(10f),
+        )
     }
 }
 
@@ -730,22 +788,33 @@ internal fun BigHudButton(
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
     heightDp: Int = 52,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(14.dp)
+    val effectiveAccent = if (enabled) accent else HudColors.TextMuted.copy(alpha = 0.45f)
+    val background = when {
+        !enabled -> HudColors.Elev.copy(alpha = 0.55f)
+        filled -> accent
+        else -> HudColors.Elev
+    }
     Box(
         modifier = modifier
             .height(heightDp.dp)
             .clip(shape)
-            .background(if (filled) accent else HudColors.Elev)
-            .border(1.dp, accent.copy(alpha = 0.75f), shape)
-            .clickable(onClick = onClick)
+            .background(background)
+            .border(1.dp, effectiveAccent.copy(alpha = if (enabled) 0.75f else 0.35f), shape)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            color = if (filled) HudColors.Ink else accent,
+            color = when {
+                !enabled -> HudColors.TextMuted.copy(alpha = 0.55f)
+                filled -> HudColors.Ink
+                else -> accent
+            },
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             maxLines = 1,

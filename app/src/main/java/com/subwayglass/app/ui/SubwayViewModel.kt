@@ -472,6 +472,45 @@ class SubwayViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** HUD `◀ 이전 역` (v2.2.0): 현재 구간에서 한 정거장 뒤로 되돌린다. */
+    fun stepToPreviousStation() {
+        val eng = engine ?: return
+        val before = eng.snapshot()
+        val events = eng.stepToPreviousStation()
+        val after = eng.snapshot()
+        if (events.isEmpty() && after.stopIndex == before.stopIndex && after.phase == before.phase) return
+        if (events.isNotEmpty()) handleEvents(eng, events)
+        publishSession(eng)
+        persistSnapshot(eng, force = true)
+        speakManualJump(after, movedBack = true)
+    }
+
+    /** HUD `다음 역 ▶` (v2.2.0): 현재 구간에서 한 정거장 앞으로 건너뛴다. */
+    fun skipToNextStation() {
+        val eng = engine ?: return
+        val before = eng.snapshot()
+        val events = eng.skipToNextStation()
+        val after = eng.snapshot()
+        if (events.isEmpty() && after.stopIndex == before.stopIndex && after.phase == before.phase) return
+        if (events.isNotEmpty()) handleEvents(eng, events)
+        publishSession(eng)
+        persistSnapshot(eng, force = true)
+        val alertSpoken = events.any {
+            it is NavEvent.OneStopBefore || it is NavEvent.Arrived || (sessionIsPractice && it is NavEvent.Boarded)
+        }
+        if (!alertSpoken) speakManualJump(after, movedBack = false)
+    }
+
+    private fun speakManualJump(snap: NavSnapshot, movedBack: Boolean) {
+        if (snap.phase != NavPhase.CRUISING && snap.phase != NavPhase.ONE_STOP_BEFORE) return
+        val text = if (movedBack) {
+            Announcements.steppedBackTo(snap.currentStationName, snap.nextStopName)
+        } else {
+            Announcements.jumpedTo(snap.currentStationName, snap.nextStopName)
+        }
+        speak(text)
+    }
+
     fun stopSession() {
         tickerJob?.cancel()
         tickerJob = null
