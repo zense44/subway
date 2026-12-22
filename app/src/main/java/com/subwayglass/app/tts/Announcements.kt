@@ -8,9 +8,16 @@ object Announcements {
     fun stationWithYeok(name: String): String =
         if (name.endsWith("역")) name else "${name}역"
 
-    /** 노선명에 알맞은 조사: "7호선으로", "공항철도로". */
-    fun lineWithRo(line: SubwayLine): String =
-        if (line.label.endsWith("도")) "${line.label}로" else "${line.label}으로"
+    /**
+     * 노선명에 알맞은 조사: "7호선으로", "공항철도로", "경의중앙선으로", "GTX-A로".
+     * 한글 받침이 없거나 ㄹ받침이면 '로', 그 밖의 받침이면 '으로'.
+     */
+    fun lineWithRo(line: SubwayLine): String {
+        val label = line.label
+        val code = label.lastOrNull()?.code ?: 0
+        val hasFinal = code in 0xAC00..0xD7A3 && ((code - 0xAC00) % 28).let { it != 0 && it != 8 }
+        return if (hasFinal) "${label}으로" else "${label}로"
+    }
 
     fun oneStopBefore(destination: String): String =
         "다음 역은 ${stationWithYeok(destination)}입니다. 내릴 준비 하세요."

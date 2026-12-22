@@ -250,7 +250,7 @@ private fun SampleRoutesCard(viewModel: SubwayViewModel, onOpenRouteTab: () -> U
             Spacer(Modifier.height(8.dp))
         }
         HudActionButton(
-            text = "🧭 길찾기에서 직접 경로 만들기",
+            text = "🧭 길찾기에서 출발·도착 검색",
             onClick = onOpenRouteTab,
             accent = HudColors.Sky,
             fontSizeSp = 12.sp,

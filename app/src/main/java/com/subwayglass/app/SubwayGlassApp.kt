@@ -5,6 +5,7 @@ import android.content.Context
 import com.subwayglass.app.api.SeoulSubwayClient
 import com.subwayglass.app.audio.AdaptiveVolumeController
 import com.subwayglass.app.data.ActiveTripStore
+import com.subwayglass.app.data.SeoulSubwayDataset
 import com.subwayglass.app.data.SettingsRepository
 import com.subwayglass.app.ocr.SignOcrManager
 import com.subwayglass.app.permissions.PermissionsManager
@@ -34,6 +35,9 @@ class SubwayGlassApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // 수도권 전 노선 그래프(assets/seoul_subway_graph.json)를 앱 시작 시 한 번만 읽는다.
+        runCatching { SeoulSubwayDataset.loadFromAssets(this) }
+            .onFailure { android.util.Log.e("SubwayGlass", "내장 지하철 데이터셋 로드 실패", it) }
         container = AppContainer(this)
     }
 }

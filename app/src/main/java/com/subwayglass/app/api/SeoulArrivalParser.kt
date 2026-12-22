@@ -31,15 +31,30 @@ object SeoulArrivalParser {
         "1007" -> SubwayLine.LINE7
         "1008" -> SubwayLine.LINE8
         "1009" -> SubwayLine.LINE9
+        "1061", "1063" -> SubwayLine.GYEONGUI_JUNGANG
         "1065" -> SubwayLine.AREX
+        "1067" -> SubwayLine.GYEONGCHUN
+        "1075" -> SubwayLine.SUIN_BUNDANG
+        "1077" -> SubwayLine.SHINBUNDANG
+        "1081" -> SubwayLine.GYEONGGANG
+        "1092" -> SubwayLine.UI_SINSEOL
+        "1093" -> SubwayLine.SEOHAE
+        "1094" -> SubwayLine.SINLIM
+        "1095" -> SubwayLine.GIMPO_GOLD
+        "1032" -> SubwayLine.GTX_A
         else -> null
     }
 
     fun lineFromLabel(label: String): SubwayLine? {
         val l = label.trim()
         if (l.isEmpty()) return null
-        return SubwayLine.entries.firstOrNull { it.label == l || l.contains(it.label) }
-            ?: if (l.contains("공항")) SubwayLine.AREX else null
+        val compact = l.replace("·", "").replace(" ", "")
+        SubwayLine.entries.firstOrNull { it.label == l }?.let { return it }
+        SubwayLine.entries.firstOrNull { it.label.replace("·", "") == compact }?.let { return it }
+        SubwayLine.entries.sortedByDescending { it.label.length }
+            .firstOrNull { compact.contains(it.label.replace("·", "")) }
+            ?.let { return it }
+        return if (l.contains("공항")) SubwayLine.AREX else null
     }
 
     fun parse(json: String): SeoulParseResult {

@@ -1,6 +1,11 @@
 package com.subwayglass.app.data
 
-/** 서울 지하철 노선과 대표 색상. colorArgb 는 0xAARRGGBB Long 값. */
+/**
+ * 수도권 전철 전체 노선과 공식 노선 색상. colorArgb 는 0xAARRGGBB Long 값.
+ *
+ * 색상값은 코레일 「철도 사인류 설치 기준 매뉴얼」/한국 위키백과 `틀:한국 철도 노선색` 의
+ * 공식 색상을 사용한다 (v2.0.0 에서 9호선 #BDB092 등으로 공식값에 맞춰 정정).
+ */
 enum class SubwayLine(
     val label: String,
     val shortLabel: String,
@@ -14,8 +19,22 @@ enum class SubwayLine(
     LINE6("6호선", "6", 0xFFCD7C2F),
     LINE7("7호선", "7", 0xFF747F00),
     LINE8("8호선", "8", 0xFFE6186C),
-    LINE9("9호선", "9", 0xFF8E7A5A),
+    LINE9("9호선", "9", 0xFFBDB092),
+    GYEONGUI_JUNGANG("경의중앙선", "경의중앙", 0xFF77C4A3),
+    SUIN_BUNDANG("수인분당선", "수인분당", 0xFFF5A200),
+    SHINBUNDANG("신분당선", "신분당", 0xFFD4003B),
+    GYEONGCHUN("경춘선", "경춘", 0xFF0C8E72),
     AREX("공항철도", "공항", 0xFF0090D2),
+    UI_SINSEOL("우이신설선", "우이신설", 0xFFB0CE18),
+    SINLIM("신림선", "신림", 0xFF6789CA),
+    SEOHAE("서해선", "서해", 0xFF81A914),
+    GIMPO_GOLD("김포골드라인", "김포골드", 0xFFA17800),
+    INCHEON1("인천1호선", "인천1", 0xFF7CA8D5),
+    INCHEON2("인천2호선", "인천2", 0xFFED8B00),
+    GTX_A("GTX-A", "GTX-A", 0xFF9A6292),
+    UIJEONGBU("의정부경전철", "의정부", 0xFFFDA600),
+    YONGIN_EVERLINE("용인에버라인", "에버라인", 0xFF509F22),
+    GYEONGGANG("경강선", "경강", 0xFF003DA5),
     ;
 
     companion object {
